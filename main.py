@@ -1,35 +1,52 @@
 #!/usr/bin/env python3
-"""Forgot Your Password Again: The One-Line Excuse.
+"""Forgot your password again: the cat's birthday defence.
 
-Writes the one-line excuse (132 characters, at most 140) to
-<output>/entry.txt. Deterministic, standard library only, no
-network. Outside the grader, MAKEFUN_OUTPUT_DIR stands in for
-/output:
-    mkdir -p out && MAKEFUN_OUTPUT_DIR=out python3 main.py
+The password was built on a birthday nobody actually knows --
+the cat came from a shelter, so the date was always a shared
+guess, and only one of the two guessers can be locked out. The
+excuse is assembled below, checked against the 140-character
+gate, and written to entry.txt deterministically.
 """
 
 import os
+import sys
 from pathlib import Path
 
-ENTRY = (
-    "It's based on my cat's birthday, but I adopted him from a "
-    "shelter, so honestly we're both guessing and only one of us "
-    "is locked out."
-)
+LIMIT = 140
+SETUP = "It's based on my cat's birthday, but I adopted him from a shelter, "
+PAYOFF = "so honestly we're both guessing and only one of us is locked out."
 
 
-def main() -> None:
-    os.umask(0o022)
-    out_dir = Path(os.environ.get("MAKEFUN_OUTPUT_DIR", "/output"))
-    out_dir.mkdir(parents=True, exist_ok=True)
-    entry_file = out_dir / "entry.txt"
-    assert 1 <= len(ENTRY) <= 140 and "\n" not in ENTRY
-    entry_file.write_text(ENTRY, encoding="utf-8")
-    entry_file.chmod(0o644)
-    print(f"wrote {entry_file} ({len(ENTRY)} characters)")
+def build_excuse() -> str:
+    """Combine the shelter setup with the locked-out payoff."""
+    return SETUP + PAYOFF
+
+
+def validate(excuse: str) -> str:
+    """Pass the excuse through the length and one-line checks."""
+    if not 1 <= len(excuse) <= LIMIT:
+        raise ValueError(f"excuse length {len(excuse)} outside 1..{LIMIT}")
+    if "\n" in excuse or "\r" in excuse:
+        raise ValueError("excuse must remain a single line")
+    return excuse
+
+
+def deliver(excuse: str) -> Path:
+    """Write entry.txt into the output folder."""
+    folder = Path(os.environ.get("MAKEFUN_OUTPUT_DIR", "/output"))
+    folder.mkdir(parents=True, exist_ok=True)
+    target = folder / "entry.txt"
+    target.write_bytes(excuse.encode("utf-8"))
+    target.chmod(0o644)
+    return target
+
+
+def main() -> int:
+    excuse = validate(build_excuse())
+    target = deliver(excuse)
+    print(f"cat-birthday excuse saved to {target} ({len(excuse)} characters)")
+    return 0
 
 
 if __name__ == "__main__":
-    main()
-
-# Post-open revision: verified entry gate and output before submit.
+    sys.exit(main())
